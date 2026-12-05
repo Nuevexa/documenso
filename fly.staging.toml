@@ -1,0 +1,29 @@
+# Nuevexa Sign staging on Fly.io. Secrets (database URL, keys, Resend) are set with `fly secrets`, never here.
+app = "nuevexa-sign-staging"
+primary_region = "iad"
+
+[build]
+  dockerfile = "docker/Dockerfile"
+
+[env]
+  PORT = "3000"
+  NEXT_PRIVATE_RECIPIENT_EMAIL_GATE = "true"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  # Staging sleeps when idle to keep cost down; the first request after a pause takes a few seconds.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "90s"
+    interval = "30s"
+    method = "GET"
+    path = "/api/health"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"

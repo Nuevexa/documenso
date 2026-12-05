@@ -54,6 +54,16 @@ We don't use either.
 Code: `packages/lib/server-only/recipient-email-gate/`, `apps/remix/server/api/recipient-email-gate/`,
 `apps/remix/app/components/general/document-signing/recipient-email-gate.tsx`.
 
+## Hosting: moving to Fly.io (in progress, Dec 2026)
+
+Railway's October 2026 breach affected our workspace, so every secret stored there is treated as
+stolen and is being replaced. Staging moves to Fly first, then production.
+
+- `fly.staging.toml`: staging app `nuevexa-sign-staging` (gate on, sleeps when idle). Secrets are set
+  with `fly secrets`, never in the file. It needs its own database, never production's.
+- `.github/workflows/nuevexa-fly-staging.yml`: builds the image on the GitHub runner and deploys it on
+  every push to `claude/quirky-pascal-qbvw8u`. It skips until the `FLY_API_TOKEN` repository secret exists.
+
 ## Updating from Documenso
 
 ```bash
