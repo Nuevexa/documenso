@@ -158,3 +158,6 @@ export const CSC_INSTANCE_SIGNATURE_LEVEL = (): TSignatureLevel => {
 export const DOCUMENSO_CLOUD_ENTERPRISE_CTA_URL = 'https://documen.so/enterprise-cta';
 
 export const MAX_POSTGRES_INT = 2147483647;
+
+// AGPL-3.0: users of this modified Documenso must be able to get its source.
+export const NUEVEXA_SOURCE_CODE_URL = 'https://github.com/Nuevexa/documenso';

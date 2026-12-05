@@ -203,7 +203,7 @@ export const EmailDomainsUpsell = () => {
               animate={{ x: '240%' }}
               transition={{ duration: 1.2, ease: 'easeOut' }}
               className="pointer-events-none absolute inset-y-0 left-0 w-[55%]"
-              style={{ background: 'linear-gradient(105deg, transparent, rgba(162, 231, 113, 0.32), transparent)' }}
+              style={{ background: 'linear-gradient(105deg, transparent, rgba(89, 86, 216, 0.32), transparent)' }}
             />
           </div>
         </div>

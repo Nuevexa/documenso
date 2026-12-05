@@ -1,4 +1,14 @@
 @import "@documenso/ui/styles/theme.css";
+@import "@documenso/ui/styles/nuevexa-theme.css";
+
+/* DM Sans Variable Font (Nuevexa brand) */
+@font-face {
+  font-family: "DM Sans";
+  src: url("/fonts/dm-sans-variable.woff2") format("woff2-variations");
+  font-weight: 100 1000;
+  font-style: normal;
+  font-display: swap;
+}
 
 /* Inter Variable Fonts */
 @font-face {
@@ -70,7 +80,7 @@
   }
 
   :root {
-    --font-sans: "Inter";
+    --font-sans: "DM Sans", "Inter";
     --font-signature: "Caveat";
     --font-noto: "Noto Sans", "Noto Sans Korean", "Noto Sans Japanese", "Noto Sans Chinese";
   }
