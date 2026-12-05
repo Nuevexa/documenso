@@ -4,6 +4,7 @@ import { captureServerEvent } from '@documenso/lib/server-only/analytics/capture
 import { getDocumentAndSenderByToken } from '@documenso/lib/server-only/document/get-document-by-token';
 import { getOrganisationClaimByTeamId } from '@documenso/lib/server-only/organisation/get-organisation-claims';
 import { getRecipientByToken } from '@documenso/lib/server-only/recipient/get-recipient-by-token';
+import { isRecipientEmailGatePassed } from '@documenso/lib/server-only/recipient-email-gate/recipient-email-gate';
 import { ZSignDocumentEmbedDataSchema } from '@documenso/lib/types/embed-document-sign-schema';
 import { isTspEnvelope } from '@documenso/lib/types/signature-level';
 import { fireAndForget } from '@documenso/lib/universal/fire-and-forget';
@@ -31,6 +32,21 @@ export async function loader({ request }: Route.LoaderArgs) {
   const url = new URL(request.url);
 
   const tokens = url.searchParams.getAll('token');
+
+  // Nuevexa: every token must have passed the recipient email gate (verified on /sign/:token).
+  const gateResults = await Promise.all(
+    tokens.map(async (token) =>
+      isRecipientEmailGatePassed({
+        token,
+        cookieHeader: request.headers.get('cookie'),
+        userEmail: user?.email,
+      }),
+    ),
+  );
+
+  if (gateResults.includes(false)) {
+    throw new Response('Email verification required', { status: 401 });
+  }
 
   const envelopes = await Promise.all(
     tokens.map(async (token) => {

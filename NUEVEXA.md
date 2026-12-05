@@ -8,8 +8,8 @@ The `nuevexa` branch tracks Documenso's `main` plus the changes below.
 Documenso is AGPL-3.0. People who use this changed version over the network (our signers) must be
 offered its source. Decision (Josh, 5 Dec 2026): the repository can be private, and signers are offered
 the source on request. The signing page shows a small "Licence & source" link
-(`apps/remix/app/components/general/document-signing/licence-source-notice.tsx`), always visible after
-the email gate and not affected by the team "hide Powered by" setting. It says the app is built on
+(`apps/remix/app/components/general/document-signing/licence-source-notice.tsx`), shown after the email
+gate (bottom corner on desktop, below the document on mobile) and not affected by the team "hide Powered by" setting. It says the app is built on
 Documenso under the AGPL-3.0 and that source is available on request at support@nuevexa.com.
 A lawyer should confirm this on-request wording before production. Nothing in `packages/ee`
 (Documenso's commercial licence) is changed or enabled here.
@@ -47,7 +47,9 @@ Audit log events: `RECIPIENT_EMAIL_GATE_EMAIL_MISMATCH` (with the address typed)
 `RECIPIENT_EMAIL_GATE_CODE_REQUESTED`, `RECIPIENT_EMAIL_GATE_CODE_FAILED`, `RECIPIENT_EMAIL_GATE_VERIFIED`.
 Each records IP address and user agent.
 
-Not covered: embedded signing and direct template links (`/d/...`). We don't use either.
+Embedded signing links (`/embed/sign/...`, `/embed/v1/multisign`) need the gate too: unverified visitors
+are sent to `/sign/:token` (multisign answers 401). Not covered: direct template links (`/d/...`, `/embed/direct/...`).
+We don't use either.
 
 Code: `packages/lib/server-only/recipient-email-gate/`, `apps/remix/server/api/recipient-email-gate/`,
 `apps/remix/app/components/general/document-signing/recipient-email-gate.tsx`.

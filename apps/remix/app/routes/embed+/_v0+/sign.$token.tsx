@@ -15,6 +15,7 @@ import { getOrganisationClaimByTeamId } from '@documenso/lib/server-only/organis
 import { getIsRecipientsTurnToSign } from '@documenso/lib/server-only/recipient/get-is-recipient-turn';
 import { getRecipientByToken } from '@documenso/lib/server-only/recipient/get-recipient-by-token';
 import { getRecipientsForAssistant } from '@documenso/lib/server-only/recipient/get-recipients-for-assistant';
+import { isRecipientEmailGatePassed } from '@documenso/lib/server-only/recipient-email-gate/recipient-email-gate';
 import { assertSenderNotDisabled } from '@documenso/lib/server-only/user/assert-user-not-disabled';
 import { DocumentAccessAuth } from '@documenso/lib/types/document-auth';
 import { fireAndForget } from '@documenso/lib/universal/fire-and-forget';
@@ -23,7 +24,7 @@ import { extractDocumentAuthMethods } from '@documenso/lib/utils/document-auth';
 import { isRecipientExpired } from '@documenso/lib/utils/recipients';
 import { prisma } from '@documenso/prisma';
 import { RecipientRole, SigningStatus } from '@prisma/client';
-import { data } from 'react-router';
+import { data, redirect } from 'react-router';
 import { match } from 'ts-pattern';
 
 import { EmbedSignDocumentV1ClientPage } from '~/components/embed/embed-document-signing-page-v1';
@@ -420,6 +421,19 @@ export async function loader(loaderArgs: Route.LoaderArgs) {
     }
 
     throw e;
+  }
+
+  // Nuevexa: embedded links get the same recipient email gate as /sign/:token.
+  const { user: sessionUser } = await getOptionalSession(loaderArgs.request);
+
+  const isEmailGatePassed = await isRecipientEmailGatePassed({
+    token,
+    cookieHeader: loaderArgs.request.headers.get('cookie'),
+    userEmail: sessionUser?.email,
+  });
+
+  if (!isEmailGatePassed) {
+    throw redirect(`/sign/${token}`);
   }
 
   if (foundRecipient.envelope.internalVersion === 2) {
