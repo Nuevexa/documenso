@@ -85,6 +85,12 @@ Open PRs into `nuevexa`, both tested locally only and waiting for Josh to review
   DM Sans, "Nuevexa Sign" titles. Its "Source code" link was replaced by the "Licence & source" notice
   above, on `claude/quirky-pascal-qbvw8u` (the combined branch for staging).
 
+Client-facing Documenso branding removed (staff screens left as upstream to keep merges easy): signing
+page tab title, the "Check out Documenso" line on cancelled documents, the email footer ("sent using
+Documenso" and Documenso's address) and email image alt text. Set `NEXT_PRIVATE_SMTP_FROM_NAME` and
+`NEXT_PRIVATE_SIGNING_REASON` ("Signed by Nuevexa Sign") so sender names and signed PDFs don't say Documenso.
+The only remaining mention signers see is the required AGPL line in "Licence & source".
+
 Not yet checked: admin and settings screens, dark mode, and emails in real inboxes.
 
 Current production (Railway workspace "Nuevexa", project `documenso`, separate from the website):
