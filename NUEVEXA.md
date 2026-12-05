@@ -6,7 +6,7 @@ The `nuevexa` branch tracks Documenso's `main` plus the changes below.
 ## Licence
 
 Documenso is AGPL-3.0. People who use this changed version over the network (our signers) must be
-able to get its source, so this repository stays public and the app links to it. Nothing in
+able to get its source, so this repository stays public (a "Source code" link in the app comes with the theme work). Nothing in
 `packages/ee` (Documenso's commercial licence) is changed or enabled here.
 
 ## Recipient email gate
