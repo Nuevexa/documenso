@@ -271,6 +271,7 @@ export const DocumentSigningPageViewV2 = () => {
 
               {/* Mobile widget - Additional padding to allow users to scroll */}
               <div className="block pb-28 lg:hidden">
+                <LicenceSourceNotice className="relative z-10 mt-4" />
                 <DocumentSigningMobileWidget />
               </div>
 

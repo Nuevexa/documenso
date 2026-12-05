@@ -12,7 +12,6 @@ import { SIGNING_VIEWPORT_OVERLAY_ATTRIBUTE } from '~/utils/scroll-to-signing-fi
 import EnvelopeSignerForm from '../envelope-signing/envelope-signer-form';
 import { EnvelopeSignerCompleteDialog } from '../envelope-signing/envelope-signing-complete-dialog';
 import { useRequiredEnvelopeSigningContext } from './envelope-signing-provider';
-import { LicenceSourceNotice } from './licence-source-notice';
 
 export const DocumentSigningMobileWidget = () => {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -106,8 +105,6 @@ export const DocumentSigningMobileWidget = () => {
           {isExpanded && (
             <div className="slide-in-from-bottom-2 animate-in border-border border-t p-4 duration-200">
               <EnvelopeSignerForm />
-
-              <LicenceSourceNotice className="mt-2 inline-block lg:hidden" />
             </div>
           )}
         </div>
