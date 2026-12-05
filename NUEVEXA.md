@@ -40,3 +40,33 @@ git merge upstream/main
 ```
 
 Keep Nuevexa changes small and in their own files so these merges stay easy.
+
+## Status and handover (5 Dec 2026)
+
+This work has its own Claude project. Start here.
+
+Open PRs into `nuevexa`, both tested locally only and waiting for Josh to review and merge:
+
+- PR #1 `claude/recipient-email-gate`: the email + OTP gate above.
+- PR #2 `claude/nuevexa-theme`: Nuevexa logo, colours (#5956D8 accent, `packages/ui/styles/nuevexa-theme.css`),
+  DM Sans, "Nuevexa Sign" titles, and a "Source code" link in the Powered-by badge. Keep `hidePoweredBy`
+  off so signers can reach the source (AGPL).
+
+Not yet checked: admin and settings screens, dark mode, and emails in real inboxes.
+
+Current production (Railway workspace "Nuevexa", project `documenso`, separate from the website):
+
+- `documenso-web` still builds from upstream `documenso/documenso` main. Domain sign.nuevexa.com.
+- Postgres with no backups. The app connects through the public TCP proxy, not the private network.
+- Email goes through Resend from no-reply@hello.nuevexa.com. Signups are limited to nuevexa.com.
+
+Go-live steps. Each needs Josh's approval because it changes production:
+
+1. Merge PR #1 and PR #2.
+2. Create a staging service from `Nuevexa/documenso` branch `nuevexa`, with a copy of the env and
+   `NEXT_PRIVATE_RECIPIENT_EMAIL_GATE=true`. Send a test document through the gate.
+3. Repoint `documenso-web` to the fork and set the same env variable.
+4. Separately: turn on Postgres backups, switch the database URLs to `railway.internal`, and close the public proxy.
+
+Local dev: `npm run dx` (Postgres + mail sink), `npm run prisma:generate`, `npm run dev`. If the
+page never hydrates after switching branches, restart the dev server.
