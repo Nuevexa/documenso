@@ -10,6 +10,7 @@ import { ArrowLeftIcon, MailCheckIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useRevalidator } from 'react-router';
+import { match } from 'ts-pattern';
 import { z } from 'zod';
 
 export type RecipientEmailGateProps = {
@@ -65,11 +66,11 @@ const RecipientEmailGateEmailStep = ({ token, onCodeSent }: RecipientEmailGateEm
 
     if (!result.ok) {
       setError(
-        result.status === 401
-          ? _(msg`That email address doesn't match the one this document was sent to.`)
-          : result.status === 429
-            ? _(msg`Too many attempts. Please wait a few minutes and try again.`)
-            : _(msg`We couldn't send a code right now. Please try again.`),
+        match(result)
+          .with({ code: GATE_ERROR_LOCKED }, () => _(LOCKED_MESSAGE))
+          .with({ status: 401 }, () => _(msg`That email address doesn't match the one this document was sent to.`))
+          .with({ status: 429 }, () => _(msg`Too many attempts. Please wait a few minutes and try again.`))
+          .otherwise(() => _(msg`We couldn't send a code right now. Please try again.`)),
       );
 
       return;
@@ -148,9 +149,13 @@ const RecipientEmailGateCodeStep = ({ token, email, onBack }: RecipientEmailGate
 
     if (!result.ok) {
       setError(
-        result.status === 429
-          ? _(msg`Too many attempts. Please wait a few minutes and try again.`)
-          : _(msg`That code is incorrect or has expired.`),
+        match(result)
+          .with({ code: GATE_ERROR_LOCKED }, () => _(LOCKED_MESSAGE))
+          .with({ code: GATE_ERROR_NEW_CODE_REQUIRED }, () =>
+            _(msg`This code has expired or can no longer be used. Select "Resend code" to get a new one.`),
+          )
+          .with({ status: 429 }, () => _(msg`Too many attempts. Please wait a few minutes and try again.`))
+          .otherwise(() => _(msg`That code is incorrect. Please try again.`)),
       );
 
       form.setValue('code', '');
@@ -170,7 +175,11 @@ const RecipientEmailGateCodeStep = ({ token, email, onBack }: RecipientEmailGate
     setIsResending(false);
 
     if (!result.ok) {
-      setError(_(msg`We couldn't send a new code. Please try again in a few minutes.`));
+      setError(
+        result.code === GATE_ERROR_LOCKED
+          ? _(LOCKED_MESSAGE)
+          : _(msg`We couldn't send a new code. Please try again in a few minutes.`),
+      );
 
       return;
     }
@@ -259,17 +268,29 @@ const postGate = async (action: 'request' | 'verify', body: Record<string, strin
       body: JSON.stringify(body),
     });
 
+    const data: unknown = response.ok ? null : await response.json().catch(() => null);
+
+    const code = data && typeof data === 'object' && 'code' in data && typeof data.code === 'string' ? data.code : null;
+
     return {
       ok: response.ok,
       status: response.status,
+      code,
     };
   } catch {
     return {
       ok: false,
       status: 0,
+      code: null,
     };
   }
 };
+
+// Must match RECIPIENT_EMAIL_GATE_ERROR in packages/lib (kept here so the page does not import server code).
+const GATE_ERROR_LOCKED = 'RECIPIENT_EMAIL_GATE_LOCKED';
+const GATE_ERROR_NEW_CODE_REQUIRED = 'RECIPIENT_EMAIL_GATE_NEW_CODE_REQUIRED';
+
+const LOCKED_MESSAGE = msg`Too many incorrect codes. For your security this link is locked for 24 hours. Please contact the sender if you need help.`;
 
 const ZEmailFormSchema = z.object({
   email: z.string().trim().email({ message: 'Please enter a valid email address' }),

@@ -54,6 +54,86 @@ const toAuditRecipientData = (recipient: RecipientEmailGateRecipient) => ({
   recipientEmail: recipient.email,
 });
 
+// Wrong codes allowed for one emailed code before the recipient must request a new one.
+export const RECIPIENT_EMAIL_GATE_MAX_FAILED_PER_CODE = 5;
+
+// Wrong codes allowed per recipient in a rolling 24 hours before the link is locked.
+export const RECIPIENT_EMAIL_GATE_MAX_FAILED_PER_DAY = 10;
+
+const LOCK_WINDOW_MS = 24 * 60 * 60_000;
+
+/**
+ * Error codes the gate page uses to show the right message.
+ */
+export const RECIPIENT_EMAIL_GATE_ERROR = {
+  LOCKED: 'RECIPIENT_EMAIL_GATE_LOCKED',
+  NEW_CODE_REQUIRED: 'RECIPIENT_EMAIL_GATE_NEW_CODE_REQUIRED',
+} as const;
+
+/**
+ * Reads this recipient's gate history from the audit log, so attempts can be limited
+ * without a schema change.
+ *
+ * A code is only accepted if one was emailed in the last few minutes. Without this, a
+ * valid code exists at every moment and someone holding a forwarded link could guess
+ * codes without the recipient ever receiving an email.
+ */
+const getGateAttemptState = async (recipient: RecipientEmailGateRecipient) => {
+  const now = Date.now();
+
+  const logs = await prisma.documentAuditLog.findMany({
+    where: {
+      envelopeId: recipient.envelopeId,
+      type: {
+        in: [
+          DOCUMENT_AUDIT_LOG_TYPE.RECIPIENT_EMAIL_GATE_CODE_REQUESTED,
+          DOCUMENT_AUDIT_LOG_TYPE.RECIPIENT_EMAIL_GATE_CODE_FAILED,
+          DOCUMENT_AUDIT_LOG_TYPE.RECIPIENT_EMAIL_GATE_VERIFIED,
+        ],
+      },
+      createdAt: {
+        gte: new Date(now - LOCK_WINDOW_MS),
+      },
+      data: {
+        path: ['recipientId'],
+        equals: recipient.id,
+      },
+    },
+    select: {
+      type: true,
+      createdAt: true,
+    },
+    orderBy: {
+      createdAt: 'desc',
+    },
+  });
+
+  const failedToday = logs.filter((log) => log.type === DOCUMENT_AUDIT_LOG_TYPE.RECIPIENT_EMAIL_GATE_CODE_FAILED);
+
+  const latestRequest = logs.find(
+    (log) =>
+      log.type === DOCUMENT_AUDIT_LOG_TYPE.RECIPIENT_EMAIL_GATE_CODE_REQUESTED &&
+      log.createdAt.getTime() >= now - RECIPIENT_EMAIL_GATE_CODE_EXPIRATION_MINUTES * 60_000,
+  );
+
+  const logsSinceRequest = latestRequest ? logs.filter((log) => log.createdAt >= latestRequest.createdAt) : [];
+
+  return {
+    isLocked: failedToday.length >= RECIPIENT_EMAIL_GATE_MAX_FAILED_PER_DAY,
+    hasActiveCode: Boolean(latestRequest),
+    isCodeUsed: logsSinceRequest.some((log) => log.type === DOCUMENT_AUDIT_LOG_TYPE.RECIPIENT_EMAIL_GATE_VERIFIED),
+    failedSinceRequest: logsSinceRequest.filter(
+      (log) => log.type === DOCUMENT_AUDIT_LOG_TYPE.RECIPIENT_EMAIL_GATE_CODE_FAILED,
+    ).length,
+  };
+};
+
+const throwLocked = (): never => {
+  throw new AppError(RECIPIENT_EMAIL_GATE_ERROR.LOCKED, {
+    message: 'Too many incorrect codes. This link is locked for 24 hours.',
+  });
+};
+
 export type RequestRecipientEmailGateCodeOptions = {
   token: string;
   email: string;
@@ -89,6 +169,12 @@ export const requestRecipientEmailGateCode = async ({
     throw new AppError(AppErrorCode.UNAUTHORIZED, {
       message: 'This email address does not match the one this document was sent to',
     });
+  }
+
+  const { isLocked } = await getGateAttemptState(recipient);
+
+  if (isLocked) {
+    throwLocked();
   }
 
   const envelope = await prisma.envelope.findFirstOrThrow({
@@ -177,13 +263,28 @@ export const verifyRecipientEmailGateCode = async ({
 }: VerifyRecipientEmailGateCodeOptions) => {
   const recipient = await getGateRecipientOrThrow(token);
 
-  const isValid = await validateTwoFactorTokenFromEmail({
-    envelopeId: recipient.envelopeId,
-    email: toGateIdentityEmail(recipient),
-    code: code.trim(),
-    period: CODE_PERIOD_MS,
-    window: CODE_WINDOW,
-  });
+  const attemptState = await getGateAttemptState(recipient);
+
+  if (attemptState.isLocked) {
+    throwLocked();
+  }
+
+  const canUseCode =
+    attemptState.hasActiveCode &&
+    !attemptState.isCodeUsed &&
+    attemptState.failedSinceRequest < RECIPIENT_EMAIL_GATE_MAX_FAILED_PER_CODE;
+
+  // A code is only checked when one was emailed recently and has not been used or
+  // guessed at too often. Anything else counts as a failed attempt.
+  const isValid =
+    canUseCode &&
+    (await validateTwoFactorTokenFromEmail({
+      envelopeId: recipient.envelopeId,
+      email: toGateIdentityEmail(recipient),
+      code: code.trim(),
+      period: CODE_PERIOD_MS,
+      window: CODE_WINDOW,
+    }));
 
   if (!isValid) {
     await prisma.documentAuditLog.create({
@@ -195,8 +296,14 @@ export const verifyRecipientEmailGateCode = async ({
       }),
     });
 
+    if (!canUseCode || attemptState.failedSinceRequest + 1 >= RECIPIENT_EMAIL_GATE_MAX_FAILED_PER_CODE) {
+      throw new AppError(RECIPIENT_EMAIL_GATE_ERROR.NEW_CODE_REQUIRED, {
+        message: 'This code can no longer be used. Request a new code.',
+      });
+    }
+
     throw new AppError(AppErrorCode.TWO_FACTOR_AUTH_FAILED, {
-      message: 'The code is incorrect or has expired',
+      message: 'The code is incorrect',
     });
   }
 

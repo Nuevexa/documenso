@@ -5,6 +5,7 @@ import {
   recipientEmailGateVerifyRateLimit,
 } from '@documenso/lib/server-only/rate-limit/rate-limits';
 import {
+  RECIPIENT_EMAIL_GATE_ERROR,
   requestRecipientEmailGateCode,
   verifyRecipientEmailGateCode,
 } from '@documenso/lib/server-only/recipient-email-gate/recipient-email-gate-code';
@@ -12,6 +13,7 @@ import { sValidator } from '@hono/standard-validator';
 import type { Context } from 'hono';
 import { Hono } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import { match } from 'ts-pattern';
 import { z } from 'zod';
 
 import type { HonoEnv } from '../../router';
@@ -32,16 +34,17 @@ const ZVerifyCodeBodySchema = z.object({
 const handleError = (c: Context<HonoEnv>, err: unknown) => {
   const error = AppError.parseError(err);
 
-  const status: ContentfulStatusCode =
-    error.code === AppErrorCode.TOO_MANY_REQUESTS
-      ? 429
-      : error.code === AppErrorCode.NOT_FOUND
-        ? 404
-        : error.code === AppErrorCode.UNAUTHORIZED || error.code === AppErrorCode.TWO_FACTOR_AUTH_FAILED
-          ? 401
-          : error.code === AppErrorCode.INVALID_REQUEST
-            ? 400
-            : 500;
+  const status: ContentfulStatusCode = match(error.code)
+    .with(AppErrorCode.TOO_MANY_REQUESTS, RECIPIENT_EMAIL_GATE_ERROR.LOCKED, () => 429 as const)
+    .with(AppErrorCode.NOT_FOUND, () => 404 as const)
+    .with(
+      AppErrorCode.UNAUTHORIZED,
+      AppErrorCode.TWO_FACTOR_AUTH_FAILED,
+      RECIPIENT_EMAIL_GATE_ERROR.NEW_CODE_REQUIRED,
+      () => 401 as const,
+    )
+    .with(AppErrorCode.INVALID_REQUEST, () => 400 as const)
+    .otherwise(() => 500 as const);
 
   if (status === 500) {
     c.get('logger').error({ err }, 'recipient-email-gate.error');

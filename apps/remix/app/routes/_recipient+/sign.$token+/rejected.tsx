@@ -5,12 +5,13 @@ import { getDocumentAndSenderByToken } from '@documenso/lib/server-only/document
 import { isRecipientAuthorized } from '@documenso/lib/server-only/document/is-recipient-authorized';
 import { getFieldsForToken } from '@documenso/lib/server-only/field/get-fields-for-token';
 import { getRecipientByToken } from '@documenso/lib/server-only/recipient/get-recipient-by-token';
+import { isRecipientEmailGatePassed } from '@documenso/lib/server-only/recipient-email-gate/recipient-email-gate';
 import { Badge } from '@documenso/ui/primitives/badge';
 import { Button } from '@documenso/ui/primitives/button';
 import { Trans } from '@lingui/react/macro';
 import { FieldType } from '@prisma/client';
 import { XCircle } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link, redirect } from 'react-router';
 
 import { DocumentSigningAuthPageView } from '~/components/general/document-signing/document-signing-auth-page';
 import { RecipientBranding } from '~/components/general/recipient-branding';
@@ -26,6 +27,17 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 
   if (!token) {
     throw new Response('Not Found', { status: 404 });
+  }
+
+  // Nuevexa: show nothing about the document until the recipient email gate is passed.
+  const isEmailGatePassed = await isRecipientEmailGatePassed({
+    token,
+    cookieHeader: request.headers.get('cookie'),
+    userEmail: user?.email,
+  });
+
+  if (!isEmailGatePassed) {
+    throw redirect(`/sign/${token}`);
   }
 
   const document = await getDocumentAndSenderByToken({

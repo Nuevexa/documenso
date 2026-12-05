@@ -18,7 +18,11 @@ When a recipient opens a signing link they must:
 1. Type the email address the document was sent to. A different address is refused and logged.
 2. Enter a 6-digit code emailed to that address (valid for 5 minutes).
 
-Until then the signing page shows nothing about the document, the document is not marked as viewed,
+A code is only accepted if one was emailed in the last 5 minutes and has not been used. Five wrong
+codes for one emailed code means requesting a new one; ten wrong codes for a recipient in 24 hours
+locks that link for 24 hours. These limits are counted from the audit log (no extra table).
+
+Until then the signing page shows nothing about the document (including the expired and rejected pages), the document is not marked as viewed,
 and the token-based file and signing APIs return 401. Passing the gate sets an HttpOnly cookie for
 that recipient for 12 hours. A signed-in user whose email matches the recipient skips the gate.
 
