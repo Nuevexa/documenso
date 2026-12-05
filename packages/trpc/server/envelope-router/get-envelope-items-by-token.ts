@@ -3,7 +3,7 @@ import { getEnvelopeWhereInput } from '@documenso/lib/server-only/envelope/get-e
 import { getOrganisationTemplateWhereInput } from '@documenso/lib/server-only/template/get-organisation-template-by-id';
 import { prisma } from '@documenso/prisma';
 import { EnvelopeType } from '@prisma/client';
-
+import { assertRecipientEmailGateForTrpc } from '../recipient-email-gate';
 import { maybeAuthenticatedProcedure } from '../trpc';
 import {
   ZGetEnvelopeItemsByTokenRequestSchema,
@@ -44,6 +44,8 @@ export const getEnvelopeItemsByTokenRoute = maybeAuthenticatedProcedure
         data,
       };
     }
+
+    await assertRecipientEmailGateForTrpc(ctx, access.token);
 
     const { envelopeItems: data } = await handleGetEnvelopeItemsByToken({
       envelopeId,

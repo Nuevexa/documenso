@@ -13,6 +13,7 @@ import { isTspEnvelope } from '@documenso/lib/types/signature-level';
 import { unsafeBuildEnvelopeIdQuery } from '@documenso/lib/utils/envelope';
 import { prisma } from '@documenso/prisma';
 import { EnvelopeType } from '@prisma/client';
+import { assertRecipientEmailGateForTrpc } from '../recipient-email-gate';
 import { ZGenericSuccessResponse, ZSuccessResponseSchema } from '../schema';
 import { authenticatedProcedure, procedure, router } from '../trpc';
 import { findRecipientSuggestionsRoute } from './find-recipient-suggestions';
@@ -594,6 +595,8 @@ export const recipientRouter = router({
       try {
         const { token, documentId, accessAuthOptions, nextSigner, recipientOverride } = input;
 
+        await assertRecipientEmailGateForTrpc(ctx, token);
+
         ctx.logger.info({
           input: {
             documentId,
@@ -678,6 +681,8 @@ export const recipientRouter = router({
    */
   rejectDocumentWithToken: procedure.input(ZRejectDocumentWithTokenMutationSchema).mutation(async ({ input, ctx }) => {
     const { token, documentId, reason } = input;
+
+    await assertRecipientEmailGateForTrpc(ctx, token);
 
     ctx.logger.info({
       input: {

@@ -655,6 +655,26 @@ export const formatDocumentAuditLogAction = (i18n: I18n, auditLog: TDocumentAudi
       you: msg`You failed to validate a 2FA token for the document`,
       user: msg`${user} failed to validate a 2FA token for the document`,
     }))
+    .with({ type: DOCUMENT_AUDIT_LOG_TYPE.RECIPIENT_EMAIL_GATE_EMAIL_MISMATCH }, ({ data }) => ({
+      anonymous: msg`An email address that does not match the recipient was entered (${data.enteredEmail})`,
+      you: msg`An email address that does not match the recipient was entered (${data.enteredEmail})`,
+      user: msg`An email address that does not match the recipient was entered (${data.enteredEmail})`,
+    }))
+    .with({ type: DOCUMENT_AUDIT_LOG_TYPE.RECIPIENT_EMAIL_GATE_CODE_REQUESTED }, ({ data }) => ({
+      anonymous: msg`Email verification code sent to ${data.recipientEmail}`,
+      you: msg`Email verification code sent to ${data.recipientEmail}`,
+      user: msg`Email verification code sent to ${data.recipientEmail}`,
+    }))
+    .with({ type: DOCUMENT_AUDIT_LOG_TYPE.RECIPIENT_EMAIL_GATE_CODE_FAILED }, ({ data }) => ({
+      anonymous: msg`Incorrect email verification code entered for ${data.recipientEmail}`,
+      you: msg`Incorrect email verification code entered for ${data.recipientEmail}`,
+      user: msg`Incorrect email verification code entered for ${data.recipientEmail}`,
+    }))
+    .with({ type: DOCUMENT_AUDIT_LOG_TYPE.RECIPIENT_EMAIL_GATE_VERIFIED }, ({ data }) => ({
+      anonymous: msg`${data.recipientEmail} verified their email address and opened the document`,
+      you: msg`${data.recipientEmail} verified their email address and opened the document`,
+      user: msg`${data.recipientEmail} verified their email address and opened the document`,
+    }))
     .with({ type: DOCUMENT_AUDIT_LOG_TYPE.EMAIL_SENT }, ({ data }) => {
       if (data.isResending) {
         return {

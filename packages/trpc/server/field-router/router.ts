@@ -9,7 +9,7 @@ import { setFieldsForTemplate } from '@documenso/lib/server-only/field/set-field
 import { signFieldWithToken } from '@documenso/lib/server-only/field/sign-field-with-token';
 import { updateEnvelopeFields } from '@documenso/lib/server-only/field/update-envelope-fields';
 import { EnvelopeType } from '@prisma/client';
-
+import { assertRecipientEmailGateForTrpc } from '../recipient-email-gate';
 import { ZGenericSuccessResponse, ZSuccessResponseSchema } from '../schema';
 import { authenticatedProcedure, procedure, router } from '../trpc';
 import {
@@ -617,6 +617,8 @@ export const fieldRouter = router({
     try {
       const { token, fieldId, value, isBase64, authOptions } = input;
 
+      await assertRecipientEmailGateForTrpc(ctx, token);
+
       ctx.logger.info({
         input: {
           fieldId,
@@ -655,6 +657,8 @@ export const fieldRouter = router({
     .mutation(async ({ input, ctx }) => {
       try {
         const { token, fieldId } = input;
+
+        await assertRecipientEmailGateForTrpc(ctx, token);
 
         ctx.logger.info({
           input: {

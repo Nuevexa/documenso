@@ -1,7 +1,7 @@
 import { AppError, AppErrorCode } from '@documenso/lib/errors/app-error';
 import { prisma } from '@documenso/prisma';
 import { EnvelopeType } from '@prisma/client';
-
+import { assertRecipientEmailGateForTrpc } from '../recipient-email-gate';
 import { authenticatedProcedure } from '../trpc';
 import { ZGetDocumentByTokenRequestSchema, ZGetDocumentByTokenResponseSchema } from './get-document-by-token.types';
 
@@ -10,6 +10,8 @@ export const getDocumentByTokenRoute = authenticatedProcedure
   .output(ZGetDocumentByTokenResponseSchema)
   .query(async ({ input, ctx }) => {
     const { token } = input;
+
+    await assertRecipientEmailGateForTrpc(ctx, token);
 
     const envelope = await prisma.envelope.findFirst({
       where: {

@@ -18,7 +18,7 @@ import { assertRecipientNotExpired } from '@documenso/lib/utils/recipients';
 import { prisma } from '@documenso/prisma';
 import { DocumentStatus, type Field, FieldType, type Recipient, RecipientRole, SigningStatus } from '@prisma/client';
 import { match } from 'ts-pattern';
-
+import { assertRecipientEmailGateForTrpc } from '../recipient-email-gate';
 import { procedure } from '../trpc';
 import {
   type TSignEnvelopeFieldValue,
@@ -33,6 +33,8 @@ export const signEnvelopeFieldRoute = procedure
   .mutation(async ({ input, ctx }) => {
     const { user, metadata } = ctx;
     const { token, fieldId, fieldValue, authOptions } = input;
+
+    await assertRecipientEmailGateForTrpc(ctx, token);
 
     ctx.logger.info({
       input: {

@@ -24,6 +24,8 @@ declare namespace NodeJS {
 
     NEXT_PRIVATE_DATABASE_URL: string;
     NEXT_PRIVATE_ENCRYPTION_KEY: string;
+    /** Nuevexa: set to `true` to make recipients verify their email with a code before a signing link opens. */
+    NEXT_PRIVATE_RECIPIENT_EMAIL_GATE?: string;
     NEXT_PRIVATE_ENCRYPTION_SECONDARY_KEY: string;
 
     NEXT_PRIVATE_LOGGER_FILE_PATH?: string;

@@ -22,6 +22,7 @@ import { getNextPendingRecipient } from '@documenso/lib/server-only/recipient/ge
 import { getRecipientByToken } from '@documenso/lib/server-only/recipient/get-recipient-by-token';
 import { getRecipientSignatures } from '@documenso/lib/server-only/recipient/get-recipient-signatures';
 import { getRecipientsForAssistant } from '@documenso/lib/server-only/recipient/get-recipients-for-assistant';
+import { isRecipientEmailGatePassed } from '@documenso/lib/server-only/recipient-email-gate/recipient-email-gate';
 import { getTeamSettings } from '@documenso/lib/server-only/team/get-team-settings';
 import { assertSenderNotDisabled } from '@documenso/lib/server-only/user/assert-user-not-disabled';
 import { getUserByEmail } from '@documenso/lib/server-only/user/get-user-by-email';
@@ -48,6 +49,7 @@ import { DocumentSigningPageViewV2 } from '~/components/general/document-signing
 import { DocumentSigningProvider } from '~/components/general/document-signing/document-signing-provider';
 import { DocumentSigningSenderDisabledPage } from '~/components/general/document-signing/document-signing-sender-disabled-page';
 import { EnvelopeSigningProvider } from '~/components/general/document-signing/envelope-signing-provider';
+import { RecipientEmailGate } from '~/components/general/document-signing/recipient-email-gate';
 import { RecipientBranding } from '~/components/general/recipient-branding';
 import { useCspNonce } from '~/utils/nonce';
 import { superLoaderJson, useSuperLoaderData } from '~/utils/super-json-loader';
@@ -373,6 +375,25 @@ export async function loader(loaderArgs: Route.LoaderArgs) {
     teamId: foundRecipient.envelope.teamId,
   });
 
+  const { user: sessionUser } = await getOptionalSession(loaderArgs.request);
+
+  // Checked before the version loaders so nothing is shown, and the document is not marked
+  // as viewed, until the recipient proves they own the email address.
+  const isEmailGatePassed = await isRecipientEmailGatePassed({
+    token,
+    cookieHeader: loaderArgs.request.headers.get('cookie'),
+    userEmail: sessionUser?.email,
+  });
+
+  if (!isEmailGatePassed) {
+    return superLoaderJson({
+      isSenderDisabled: false,
+      isEmailGateRequired: true,
+      token,
+      branding,
+    } as const);
+  }
+
   if (foundRecipient.envelope.internalVersion === 2) {
     const payloadV2 = await handleV2Loader(loaderArgs);
 
@@ -411,6 +432,15 @@ export default function SigningPage() {
 
   if (data.isSenderDisabled) {
     return <DocumentSigningSenderDisabledPage />;
+  }
+
+  if ('isEmailGateRequired' in data) {
+    return (
+      <>
+        <RecipientBranding branding={data.branding} cspNonce={cspNonce} />
+        <RecipientEmailGate token={data.token} />
+      </>
+    );
   }
 
   return (
