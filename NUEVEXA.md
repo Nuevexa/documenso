@@ -6,8 +6,25 @@ The `nuevexa` branch tracks Documenso's `main` plus the changes below.
 ## Licence
 
 Documenso is AGPL-3.0. People who use this changed version over the network (our signers) must be
-able to get its source, so this repository stays public (a "Source code" link in the app comes with the theme work). Nothing in
-`packages/ee` (Documenso's commercial licence) is changed or enabled here.
+offered its source. Decision (Josh, 5 Dec 2026): the repository can be private, and signers are offered
+the source on request. The signing page shows a small "Licence & source" link
+(`apps/remix/app/components/general/document-signing/licence-source-notice.tsx`), always visible after
+the email gate and not affected by the team "hide Powered by" setting. It says the app is built on
+Documenso under the AGPL-3.0 and that source is available on request at support@nuevexa.com.
+A lawyer should confirm this on-request wording before production. Nothing in `packages/ee`
+(Documenso's commercial licence) is changed or enabled here.
+
+### Source requests
+
+Anyone who used sign.nuevexa.com and emails support@nuevexa.com for the source gets, at no charge, a zip
+of the exact commit running in production (Railway shows it on the deployment):
+
+```bash
+git archive --format=zip --prefix=nuevexa-sign/ -o nuevexa-sign-source.zip <deployed-commit>
+```
+
+Reply within a reasonable time and keep a note of the request. Do not add conditions (NDA, payment);
+the AGPL does not allow them, and the recipient may share the code.
 
 ## Recipient email gate
 
@@ -53,8 +70,8 @@ Open PRs into `nuevexa`, both tested locally only and waiting for Josh to review
 
 - PR #1 `claude/recipient-email-gate`: the email + OTP gate above.
 - PR #2 `claude/nuevexa-theme`: Nuevexa logo, colours (#5956D8 accent, `packages/ui/styles/nuevexa-theme.css`),
-  DM Sans, "Nuevexa Sign" titles, and a "Source code" link in the Powered-by badge. Keep `hidePoweredBy`
-  off so signers can reach the source (AGPL).
+  DM Sans, "Nuevexa Sign" titles. Its "Source code" link was replaced by the "Licence & source" notice
+  above, on `claude/quirky-pascal-qbvw8u` (the combined branch for staging).
 
 Not yet checked: admin and settings screens, dark mode, and emails in real inboxes.
 

@@ -1,5 +1,4 @@
 import { useCurrentEnvelopeRender } from '@documenso/lib/client-only/providers/envelope-render-provider';
-import { NUEVEXA_SOURCE_CODE_URL } from '@documenso/lib/constants/app';
 import { PDF_VIEWER_ERROR_MESSAGES } from '@documenso/lib/constants/pdf-viewer-i18n';
 import { mapSecondaryIdToDocumentId } from '@documenso/lib/utils/envelope';
 import { getRemainingFields } from '@documenso/lib/utils/signing-items';
@@ -42,6 +41,7 @@ import { EnvelopeSignerHeader } from '../envelope-signing/envelope-signer-header
 import { DocumentSigningMobileWidget } from './document-signing-mobile-widget';
 import { DocumentSigningRejectDialog } from './document-signing-reject-dialog';
 import { useRequiredEnvelopeSigningContext } from './envelope-signing-provider';
+import { LicenceSourceNotice } from './licence-source-notice';
 
 export const DocumentSigningPageViewV2 = () => {
   const { envelopeItems, currentEnvelopeItem } = useCurrentEnvelopeRender();
@@ -62,7 +62,6 @@ export const DocumentSigningPageViewV2 = () => {
     isEmbed = false,
     allowDocumentRejection = true,
     allowDownloadPDF = true,
-    hidePoweredBy = true,
     onDocumentRejected,
   } = useEmbedSigningContext() || {};
 
@@ -275,16 +274,7 @@ export const DocumentSigningPageViewV2 = () => {
                 <DocumentSigningMobileWidget />
               </div>
 
-              {!hidePoweredBy && (
-                <a
-                  href={NUEVEXA_SOURCE_CODE_URL}
-                  target="_blank"
-                  className="fixed right-0 bottom-0 z-40 hidden cursor-pointer rounded-tl bg-primary px-2 py-1 font-medium text-primary-foreground text-xs opacity-60 hover:opacity-100 lg:block"
-                  rel="noopener"
-                >
-                  <Trans>Built on Documenso · Source code</Trans>
-                </a>
-              )}
+              <LicenceSourceNotice className="fixed right-0 bottom-0 z-40 hidden rounded-none rounded-tl lg:block" />
             </div>
           </div>
         </div>

@@ -1,4 +1,3 @@
-import { NUEVEXA_SOURCE_CODE_URL } from '@documenso/lib/constants/app';
 import { Button } from '@documenso/ui/primitives/button';
 
 import { Plural, Trans } from '@lingui/react/macro';
@@ -8,17 +7,15 @@ import { LucideChevronDown, LucideChevronUp } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { match } from 'ts-pattern';
 
-import { useEmbedSigningContext } from '~/components/embed/embed-signing-context';
 import { SIGNING_VIEWPORT_OVERLAY_ATTRIBUTE } from '~/utils/scroll-to-signing-field';
 
 import EnvelopeSignerForm from '../envelope-signing/envelope-signer-form';
 import { EnvelopeSignerCompleteDialog } from '../envelope-signing/envelope-signing-complete-dialog';
 import { useRequiredEnvelopeSigningContext } from './envelope-signing-provider';
+import { LicenceSourceNotice } from './licence-source-notice';
 
 export const DocumentSigningMobileWidget = () => {
   const [isExpanded, setIsExpanded] = useState(false);
-
-  const { hidePoweredBy = true } = useEmbedSigningContext() || {};
 
   const { recipientFieldsRemaining, recipient, requiredRecipientFields } = useRequiredEnvelopeSigningContext();
 
@@ -110,16 +107,7 @@ export const DocumentSigningMobileWidget = () => {
             <div className="slide-in-from-bottom-2 animate-in border-border border-t p-4 duration-200">
               <EnvelopeSignerForm />
 
-              {!hidePoweredBy && (
-                <a
-                  href={NUEVEXA_SOURCE_CODE_URL}
-                  target="_blank"
-                  rel="noopener"
-                  className="mt-2 inline-block rounded bg-primary px-2 py-1 font-medium text-primary-foreground text-xs opacity-60 hover:opacity-100 lg:hidden"
-                >
-                  <Trans>Built on Documenso · Source code</Trans>
-                </a>
-              )}
+              <LicenceSourceNotice className="mt-2 inline-block lg:hidden" />
             </div>
           )}
         </div>

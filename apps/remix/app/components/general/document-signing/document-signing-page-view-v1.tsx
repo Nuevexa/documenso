@@ -50,6 +50,7 @@ import PDFViewerLazy from '~/components/general/pdf-viewer/pdf-viewer-lazy';
 import { useRequiredDocumentSigningAuthContext } from './document-signing-auth-provider';
 import { DocumentSigningCompleteDialog } from './document-signing-complete-dialog';
 import { DocumentSigningRecipientProvider } from './document-signing-recipient-provider';
+import { LicenceSourceNotice } from './licence-source-notice';
 
 type DocumentSigningBranding = {
   brandingEnabled: boolean;
@@ -432,6 +433,8 @@ export const DocumentSigningPageViewV1 = ({
                 .otherwise(() => null),
             )}
         </ElementVisible>
+
+        <LicenceSourceNotice className="fixed right-0 bottom-0 z-40 rounded-none rounded-tl" />
       </div>
     </DocumentSigningRecipientProvider>
   );
