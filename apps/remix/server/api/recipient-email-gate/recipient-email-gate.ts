@@ -21,6 +21,7 @@ import type { HonoEnv } from '../../router';
 const ZRequestCodeBodySchema = z.object({
   token: z.string().min(1),
   email: z.string().trim().email().max(320),
+  resend: z.boolean().optional(),
 });
 
 const ZVerifyCodeBodySchema = z.object({
@@ -65,7 +66,7 @@ const handleError = (c: Context<HonoEnv>, err: unknown) => {
 
 export const recipientEmailGateRoute = new Hono<HonoEnv>()
   .post('/request', sValidator('json', ZRequestCodeBodySchema), async (c) => {
-    const { token, email } = c.req.valid('json');
+    const { token, email, resend } = c.req.valid('json');
 
     const { requestMetadata } = c.get('context');
 
@@ -77,14 +78,16 @@ export const recipientEmailGateRoute = new Hono<HonoEnv>()
         }),
       );
 
-      const { expiresAt } = await requestRecipientEmailGateCode({
+      const { expiresAt, alreadySent } = await requestRecipientEmailGateCode({
         token,
         email,
+        resend,
         requestMetadata,
       });
 
       return c.json({
         success: true,
+        alreadySent,
         expiresAt: expiresAt.toISOString(),
       });
     } catch (err) {

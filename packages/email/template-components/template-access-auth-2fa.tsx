@@ -1,6 +1,6 @@
 import { Plural, Trans } from '@lingui/react/macro';
 
-import { Heading, Img, Section, Text } from '../components';
+import { Button, Heading, Img, Section, Text } from '../components';
 import { getEmailAssetUrl } from '../utils/asset-url';
 
 export type TemplateAccessAuth2FAProps = {
@@ -15,6 +15,11 @@ export type TemplateAccessAuth2FAProps = {
    * `open`: the code is needed to open the document (recipient email gate).
    */
   purpose?: 'complete' | 'open';
+  /**
+   * One-tap link that verifies the recipient without typing the code. Lets a signer reading
+   * this email in a mail app's built-in browser open the document without switching back.
+   */
+  actionUrl?: string;
 };
 
 export const TemplateAccessAuth2FA = ({
@@ -24,6 +29,7 @@ export const TemplateAccessAuth2FA = ({
   expiresInMinutes,
   assetBaseUrl = 'http://localhost:3002',
   purpose = 'complete',
+  actionUrl,
 }: TemplateAccessAuth2FAProps) => {
   return (
     <div>
@@ -52,6 +58,17 @@ export const TemplateAccessAuth2FA = ({
           </Text>
           <Text className="font-bold text-2xl text-foreground tracking-wider">{code}</Text>
         </Section>
+
+        {actionUrl && (
+          <Section className="mt-6 text-center">
+            <Button
+              className="inline-flex items-center justify-center rounded-lg bg-primary px-6 py-3 text-center font-medium text-base text-primary-foreground no-underline"
+              href={actionUrl}
+            >
+              <Trans>Open document</Trans>
+            </Button>
+          </Section>
+        )}
 
         <Text className="mt-4 text-center text-muted-foreground text-sm">
           <Plural

@@ -14,6 +14,7 @@ export type AccessAuth2FAEmailTemplateProps = {
   expiresInMinutes: number;
   assetBaseUrl?: string;
   purpose?: 'complete' | 'open';
+  actionUrl?: string;
 };
 
 export const AccessAuth2FAEmailTemplate = ({
@@ -24,6 +25,7 @@ export const AccessAuth2FAEmailTemplate = ({
   expiresInMinutes,
   assetBaseUrl = 'http://localhost:3002',
   purpose = 'complete',
+  actionUrl,
 }: AccessAuth2FAEmailTemplateProps) => {
   const { _ } = useLingui();
 
@@ -49,6 +51,7 @@ export const AccessAuth2FAEmailTemplate = ({
                 expiresInMinutes={expiresInMinutes}
                 assetBaseUrl={assetBaseUrl}
                 purpose={purpose}
+                actionUrl={actionUrl}
               />
             </Section>
           </Container>

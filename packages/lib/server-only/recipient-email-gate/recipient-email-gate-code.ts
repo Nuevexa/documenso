@@ -62,6 +62,10 @@ export const RECIPIENT_EMAIL_GATE_MAX_FAILED_PER_DAY = 10;
 
 const LOCK_WINDOW_MS = 24 * 60 * 60_000;
 
+// A code emailed within this window is reused instead of sending another email. Shorter than the
+// code's 5 minute life so nobody is sent to a code that is about to expire.
+const REUSE_CODE_WINDOW_MS = 4 * 60_000;
+
 /**
  * Error codes the gate page uses to show the right message.
  */
@@ -121,6 +125,7 @@ const getGateAttemptState = async (recipient: RecipientEmailGateRecipient) => {
   return {
     isLocked: failedToday.length >= RECIPIENT_EMAIL_GATE_MAX_FAILED_PER_DAY,
     hasActiveCode: Boolean(latestRequest),
+    latestRequestAt: latestRequest?.createdAt ?? null,
     isCodeUsed: logsSinceRequest.some((log) => log.type === DOCUMENT_AUDIT_LOG_TYPE.RECIPIENT_EMAIL_GATE_VERIFIED),
     failedSinceRequest: logsSinceRequest.filter(
       (log) => log.type === DOCUMENT_AUDIT_LOG_TYPE.RECIPIENT_EMAIL_GATE_CODE_FAILED,
@@ -137,6 +142,10 @@ const throwLocked = (): never => {
 export type RequestRecipientEmailGateCodeOptions = {
   token: string;
   email: string;
+  /**
+   * Send a new email even if a code was emailed moments ago.
+   */
+  resend?: boolean;
   requestMetadata?: RequestMetadata;
 };
 
@@ -149,6 +158,7 @@ export type RequestRecipientEmailGateCodeOptions = {
 export const requestRecipientEmailGateCode = async ({
   token,
   email,
+  resend = false,
   requestMetadata,
 }: RequestRecipientEmailGateCodeOptions) => {
   const recipient = await getGateRecipientOrThrow(token);
@@ -171,10 +181,29 @@ export const requestRecipientEmailGateCode = async ({
     });
   }
 
-  const { isLocked } = await getGateAttemptState(recipient);
+  const attemptState = await getGateAttemptState(recipient);
 
-  if (isLocked) {
+  if (attemptState.isLocked) {
     throwLocked();
+  }
+
+  // Mail apps often open links in a built-in browser that closes when the signer switches to read
+  // the code. When they come back and confirm their email again, point them at the code already
+  // sent rather than emailing another.
+  const canReuseCode =
+    !resend &&
+    attemptState.latestRequestAt !== null &&
+    !attemptState.isCodeUsed &&
+    attemptState.failedSinceRequest < RECIPIENT_EMAIL_GATE_MAX_FAILED_PER_CODE &&
+    Date.now() - attemptState.latestRequestAt.getTime() < REUSE_CODE_WINDOW_MS;
+
+  if (canReuseCode && attemptState.latestRequestAt) {
+    return {
+      alreadySent: true,
+      expiresAt: new Date(
+        attemptState.latestRequestAt.getTime() + RECIPIENT_EMAIL_GATE_CODE_EXPIRATION_MINUTES * 60_000,
+      ),
+    };
   }
 
   const envelope = await prisma.envelope.findFirstOrThrow({
@@ -214,6 +243,7 @@ export const requestRecipientEmailGateCode = async ({
     expiresInMinutes: RECIPIENT_EMAIL_GATE_CODE_EXPIRATION_MINUTES,
     assetBaseUrl: NEXT_PUBLIC_WEBAPP_URL(),
     purpose: 'open',
+    actionUrl: `${NEXT_PUBLIC_WEBAPP_URL()}/sign/${encodeURIComponent(recipient.token)}?code=${code}`,
   });
 
   const [html, text] = await Promise.all([
@@ -243,6 +273,7 @@ export const requestRecipientEmailGateCode = async ({
   });
 
   return {
+    alreadySent: false,
     expiresAt: new Date(Date.now() + RECIPIENT_EMAIL_GATE_CODE_EXPIRATION_MINUTES * 60_000),
   };
 };
