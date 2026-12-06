@@ -6,10 +6,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import { Trans } from '@lingui/react/macro';
-import { ArrowLeftIcon, MailCheckIcon } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowLeftIcon, Loader2Icon, MailCheckIcon } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useRevalidator } from 'react-router';
+import { useRevalidator, useSearchParams } from 'react-router';
 import { match } from 'ts-pattern';
 import { z } from 'zod';
 
@@ -18,8 +18,48 @@ export type RecipientEmailGateProps = {
 };
 
 export const RecipientEmailGate = ({ token }: RecipientEmailGateProps) => {
-  const [step, setStep] = useState<'email' | 'code'>('email');
+  const { _ } = useLingui();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const linkCode = searchParams.get('code');
+  const hasLinkCode = linkCode !== null && /^\d{6}$/.test(linkCode);
+
+  const [step, setStep] = useState<'link' | 'email' | 'code'>(hasLinkCode ? 'link' : 'email');
   const [email, setEmail] = useState('');
+  const [isAlreadySent, setIsAlreadySent] = useState(false);
+  const [linkError, setLinkError] = useState<string | null>(null);
+
+  // React may run effects twice in development; the code is single-use, so verify it only once.
+  const hasVerifiedLink = useRef(false);
+
+  useEffect(() => {
+    if (!hasLinkCode || !linkCode || hasVerifiedLink.current) {
+      return;
+    }
+
+    hasVerifiedLink.current = true;
+
+    void postGate('verify', { token, code: linkCode }).then((result) => {
+      if (!result.ok) {
+        setLinkError(
+          result.code === GATE_ERROR_LOCKED
+            ? _(LOCKED_MESSAGE)
+            : _(msg`This link has expired or was already used. Enter your email to get a new code.`),
+        );
+        setStep('email');
+      }
+
+      // Drop the code from the address bar; the navigation also reloads the page data, which opens
+      // the document once the verification cookie is set.
+      setSearchParams(
+        (params) => {
+          params.delete('code');
+          return params;
+        },
+        { replace: true },
+      );
+    });
+  }, []);
 
   return (
     <div className="mx-auto flex min-h-[70vh] w-full max-w-md flex-col justify-center px-4">
@@ -27,30 +67,48 @@ export const RecipientEmailGate = ({ token }: RecipientEmailGateProps) => {
         <MailCheckIcon className="h-6 w-6" />
       </div>
 
-      {step === 'email' ? (
-        <RecipientEmailGateEmailStep
-          token={token}
-          onCodeSent={(sentTo) => {
-            setEmail(sentTo);
-            setStep('code');
-          }}
-        />
-      ) : (
-        <RecipientEmailGateCodeStep token={token} email={email} onBack={() => setStep('email')} />
-      )}
+      {match(step)
+        .with('link', () => (
+          <div className="flex items-center gap-3 text-muted-foreground">
+            <Loader2Icon className="h-5 w-5 animate-spin" />
+            <Trans>Opening your document...</Trans>
+          </div>
+        ))
+        .with('email', () => (
+          <RecipientEmailGateEmailStep
+            token={token}
+            initialError={linkError}
+            onCodeSent={(sentTo, wasAlreadySent) => {
+              setEmail(sentTo);
+              setIsAlreadySent(wasAlreadySent);
+              setLinkError(null);
+              setStep('code');
+            }}
+          />
+        ))
+        .with('code', () => (
+          <RecipientEmailGateCodeStep
+            token={token}
+            email={email}
+            isAlreadySent={isAlreadySent}
+            onBack={() => setStep('email')}
+          />
+        ))
+        .exhaustive()}
     </div>
   );
 };
 
 type RecipientEmailGateEmailStepProps = {
   token: string;
-  onCodeSent: (email: string) => void;
+  initialError: string | null;
+  onCodeSent: (email: string, wasAlreadySent: boolean) => void;
 };
 
-const RecipientEmailGateEmailStep = ({ token, onCodeSent }: RecipientEmailGateEmailStepProps) => {
+const RecipientEmailGateEmailStep = ({ token, initialError, onCodeSent }: RecipientEmailGateEmailStepProps) => {
   const { _ } = useLingui();
 
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
 
   const form = useForm<TEmailFormSchema>({
     resolver: zodResolver(ZEmailFormSchema),
@@ -58,6 +116,14 @@ const RecipientEmailGateEmailStep = ({ token, onCodeSent }: RecipientEmailGateEm
       email: '',
     },
   });
+
+  useEffect(() => {
+    const savedEmail = readSavedEmail(token);
+
+    if (savedEmail) {
+      form.setValue('email', savedEmail);
+    }
+  }, [token]);
 
   const onSubmit = async ({ email }: TEmailFormSchema) => {
     setError(null);
@@ -76,7 +142,8 @@ const RecipientEmailGateEmailStep = ({ token, onCodeSent }: RecipientEmailGateEm
       return;
     }
 
-    onCodeSent(email);
+    saveEmail(token, email);
+    onCodeSent(email, result.alreadySent);
   };
 
   return (
@@ -123,16 +190,19 @@ const RecipientEmailGateEmailStep = ({ token, onCodeSent }: RecipientEmailGateEm
 type RecipientEmailGateCodeStepProps = {
   token: string;
   email: string;
+  isAlreadySent: boolean;
   onBack: () => void;
 };
 
-const RecipientEmailGateCodeStep = ({ token, email, onBack }: RecipientEmailGateCodeStepProps) => {
+const RecipientEmailGateCodeStep = ({ token, email, isAlreadySent, onBack }: RecipientEmailGateCodeStepProps) => {
   const { _ } = useLingui();
   const { revalidate } = useRevalidator();
 
   const [error, setError] = useState<string | null>(null);
   const [isResending, setIsResending] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(
+    isAlreadySent ? _(msg`We've already emailed you a code. Check your inbox; it can take a minute to arrive.`) : null,
+  );
 
   const form = useForm<TCodeFormSchema>({
     resolver: zodResolver(ZCodeFormSchema),
@@ -170,7 +240,7 @@ const RecipientEmailGateCodeStep = ({ token, email, onBack }: RecipientEmailGate
     setIsResending(true);
     setError(null);
 
-    const result = await postGate('request', { token, email });
+    const result = await postGate('request', { token, email, resend: true });
 
     setIsResending(false);
 
@@ -198,6 +268,10 @@ const RecipientEmailGateCodeStep = ({ token, email, onBack }: RecipientEmailGate
           We sent a 6-digit code to <span className="font-medium text-foreground">{email}</span>. It expires in 5
           minutes.
         </Trans>
+      </p>
+
+      <p className="mt-2 text-muted-foreground text-sm">
+        <Trans>You can also tap "Open document" in that email instead of typing the code.</Trans>
       </p>
 
       <Form {...form}>
@@ -257,7 +331,7 @@ const RecipientEmailGateCodeStep = ({ token, email, onBack }: RecipientEmailGate
   );
 };
 
-const postGate = async (action: 'request' | 'verify', body: Record<string, string>) => {
+const postGate = async (action: 'request' | 'verify', body: Record<string, string | boolean>) => {
   try {
     const response = await fetch(`/api/recipient-email-gate/${action}`, {
       method: 'POST',
@@ -268,21 +342,44 @@ const postGate = async (action: 'request' | 'verify', body: Record<string, strin
       body: JSON.stringify(body),
     });
 
-    const data: unknown = response.ok ? null : await response.json().catch(() => null);
+    const data: unknown = await response.json().catch(() => null);
 
     const code = data && typeof data === 'object' && 'code' in data && typeof data.code === 'string' ? data.code : null;
+    const alreadySent = Boolean(data && typeof data === 'object' && 'alreadySent' in data && data.alreadySent === true);
 
     return {
       ok: response.ok,
       status: response.status,
       code,
+      alreadySent,
     };
   } catch {
     return {
       ok: false,
       status: 0,
       code: null,
+      alreadySent: false,
     };
+  }
+};
+
+// The address is remembered per signing link only, so it is pre-filled when a mail app's built-in
+// browser is closed and the link is opened again.
+const savedEmailKey = (token: string) => `nvx-gate-email:${token}`;
+
+const readSavedEmail = (token: string) => {
+  try {
+    return window.localStorage.getItem(savedEmailKey(token));
+  } catch {
+    return null;
+  }
+};
+
+const saveEmail = (token: string, email: string) => {
+  try {
+    window.localStorage.setItem(savedEmailKey(token), email);
+  } catch {
+    // Storage can be unavailable (private mode); pre-filling is only a convenience.
   }
 };
 

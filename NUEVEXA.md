@@ -63,10 +63,27 @@ stolen and is being replaced. Staging moves to Fly first, then production.
   with `fly secrets`, never in the file. It needs its own database, never production's.
 - `.github/workflows/nuevexa-fly-staging.yml`: builds the image on the GitHub runner and deploys it on
   every push to `claude/quirky-pascal-qbvw8u`. It skips until the `FLY_API_TOKEN` repository secret exists.
-- Staging (https://nuevexa-sign-staging.fly.dev) passed Josh's gate test with real email through Resend on
-  6 Dec 2026. Sign-up is off (`NEXT_PUBLIC_DISABLE_SIGNUP=true`); staff accounts already exist.
+- Staging (https://nuevexa-sign-staging.fly.dev): sign-up is off (`NEXT_PUBLIC_DISABLE_SIGNUP=true`); staff
+  accounts exist. Correction (6 Dec): no document has been sent on staging yet, so the gate and automatic
+  sealing are NOT yet tested end to end on Fly. Run one two-signer test there before relying on them.
 - `fly.production.toml` + `.github/workflows/nuevexa-fly-production.yml`: production app `nuevexa-sign`
-  (always one machine up), deployed on every push to `nuevexa` with the `FLY_API_TOKEN_PRODUCTION` secret.
+  (always one machine up, region `sin`), deployed on every push to `nuevexa` with the
+  `FLY_API_TOKEN_PRODUCTION` secret. Its database is Fly Managed Postgres `nuevexa-sign-db-sin` (Developer plan).
+
+### Incident: production database wiped during the move (6 Dec 2026)
+
+During the move, the Fly app's `NEXT_PRIVATE_DATABASE_URL` had been overwritten with Railway's address. The
+move script's "wipe the Fly database" step used that variable without checking the host, and ran
+`DROP SCHEMA public CASCADE` on Railway's live database at 06:37:51 UTC. Railway had no backups.
+All rows were rebuilt from Railway's PostgreSQL WAL (the dry-run copy had rewritten every table 25 minutes
+earlier) and verified against pre-wipe counts (3 users, 8 documents, 15 recipients, 51 fields, 19 signatures,
+481 audit entries, 9 PDFs). Not replayed: a few background-job and rate-limit updates made after 06:15.
+A verified dump plus the raw WAL are kept in the staging cluster, schema `recovery_backup`.
+Rules since: every destructive step checks the target hostname first and refuses on mismatch; never wipe by
+variable name alone; verify every database secret by fingerprint before a move.
+
+Also found: Railway never had a signing certificate, so 5 fully signed documents were never sealed and
+stayed PENDING (seal job failed 121 times). Fly has a certificate; these still need a manual reseal.
 
 ## Updating from Documenso
 
