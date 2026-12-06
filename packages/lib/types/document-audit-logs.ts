@@ -59,6 +59,12 @@ export const ZDocumentAuditLogTypeSchema = z.enum([
   'DOCUMENT_ACCESS_AUTH_2FA_VALIDATED', // When ACCESS AUTH 2FA is successfully validated.
   'DOCUMENT_ACCESS_AUTH_2FA_FAILED', // When ACCESS AUTH 2FA validation fails.
 
+  // Recipient email gate events (Nuevexa).
+  'RECIPIENT_EMAIL_GATE_EMAIL_MISMATCH', // When someone enters an email that does not match the recipient.
+  'RECIPIENT_EMAIL_GATE_CODE_REQUESTED', // When a verification code is emailed to the recipient.
+  'RECIPIENT_EMAIL_GATE_CODE_FAILED', // When an invalid verification code is entered.
+  'RECIPIENT_EMAIL_GATE_VERIFIED', // When the recipient verifies their email and is let in.
+
   // CSC / TSP signing events.
   'DOCUMENT_RECIPIENT_CSC_AUTHENTICATED', // Service-scope OAuth complete; CSC credential persisted.
   'DOCUMENT_RECIPIENT_CSC_AUTHENTICATION_FAILED', // Service-scope OAuth completed but TSP returned a blocking error (empty credential list / invalid cert / refused algorithm).
@@ -659,6 +665,46 @@ export const ZDocumentAuditLogEventDocumentRecipientFailed2FAEmailSchema = z.obj
   }),
 });
 
+const ZRecipientEmailGateRecipientDataSchema = z.object({
+  recipientEmail: z.string(),
+  recipientName: z.string(),
+  recipientId: z.number(),
+});
+
+/**
+ * Event: Someone entered an email that does not match the recipient on the signing link.
+ */
+export const ZDocumentAuditLogEventRecipientEmailGateEmailMismatchSchema = z.object({
+  type: z.literal(DOCUMENT_AUDIT_LOG_TYPE.RECIPIENT_EMAIL_GATE_EMAIL_MISMATCH),
+  data: ZRecipientEmailGateRecipientDataSchema.extend({
+    enteredEmail: z.string(),
+  }),
+});
+
+/**
+ * Event: A verification code was emailed to the recipient.
+ */
+export const ZDocumentAuditLogEventRecipientEmailGateCodeRequestedSchema = z.object({
+  type: z.literal(DOCUMENT_AUDIT_LOG_TYPE.RECIPIENT_EMAIL_GATE_CODE_REQUESTED),
+  data: ZRecipientEmailGateRecipientDataSchema,
+});
+
+/**
+ * Event: An invalid verification code was entered.
+ */
+export const ZDocumentAuditLogEventRecipientEmailGateCodeFailedSchema = z.object({
+  type: z.literal(DOCUMENT_AUDIT_LOG_TYPE.RECIPIENT_EMAIL_GATE_CODE_FAILED),
+  data: ZRecipientEmailGateRecipientDataSchema,
+});
+
+/**
+ * Event: The recipient verified their email address and was given access.
+ */
+export const ZDocumentAuditLogEventRecipientEmailGateVerifiedSchema = z.object({
+  type: z.literal(DOCUMENT_AUDIT_LOG_TYPE.RECIPIENT_EMAIL_GATE_VERIFIED),
+  data: ZRecipientEmailGateRecipientDataSchema,
+});
+
 /**
  * Event: Document sent.
  */
@@ -923,6 +969,10 @@ export const ZDocumentAuditLogSchema = ZDocumentAuditLogBaseSchema.and(
     ZDocumentAuditLogEventDocumentRecipientRequested2FAEmailSchema,
     ZDocumentAuditLogEventDocumentRecipientValidated2FAEmailSchema,
     ZDocumentAuditLogEventDocumentRecipientFailed2FAEmailSchema,
+    ZDocumentAuditLogEventRecipientEmailGateEmailMismatchSchema,
+    ZDocumentAuditLogEventRecipientEmailGateCodeRequestedSchema,
+    ZDocumentAuditLogEventRecipientEmailGateCodeFailedSchema,
+    ZDocumentAuditLogEventRecipientEmailGateVerifiedSchema,
     ZDocumentAuditLogEventDocumentSentSchema,
     ZDocumentAuditLogEventDocumentTitleUpdatedSchema,
     ZDocumentAuditLogEventDocumentExternalIdUpdatedSchema,

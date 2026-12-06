@@ -10,7 +10,7 @@ export type TemplateFooterProps = {
   reportUrl?: string;
 };
 
-export const TemplateFooter = ({ isDocument = true, reportUrl }: TemplateFooterProps) => {
+export const TemplateFooter = ({ reportUrl }: TemplateFooterProps) => {
   const branding = useBranding();
 
   const safeBrandingUrl = branding.brandingEnabled ? getSafeBrandingUrl(branding.brandingUrl) : null;
@@ -25,18 +25,6 @@ export const TemplateFooter = ({ isDocument = true, reportUrl }: TemplateFooterP
               Click here to report the sender
             </Link>
             . Never sign a document you don't recognize or weren't expecting.
-          </Trans>
-        </Text>
-      )}
-
-      {isDocument && !branding.brandingHidePoweredBy && (
-        <Text className="my-4 text-base text-muted-foreground">
-          <Trans>
-            This document was sent using{' '}
-            <Link className="text-primary" href="https://documen.so/mail-footer">
-              Documenso
-            </Link>
-            .
           </Trans>
         </Text>
       )}
@@ -62,13 +50,7 @@ export const TemplateFooter = ({ isDocument = true, reportUrl }: TemplateFooterP
         </Text>
       )}
 
-      {!branding.brandingEnabled && (
-        <Text className="my-8 text-muted-foreground text-sm">
-          Documenso, Inc.
-          <br />
-          2261 Market Street, #5211, San Francisco, CA 94114, USA
-        </Text>
-      )}
+      {!branding.brandingEnabled && <Text className="my-8 text-muted-foreground text-sm">Nuevexa</Text>}
     </Section>
   );
 };

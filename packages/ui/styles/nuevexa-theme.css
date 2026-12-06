@@ -1,0 +1,78 @@
+/*
+ * Nuevexa brand overrides, loaded after theme.css.
+ * Colours match nuevexa.com: accent #5956D8, text #101117, borders #E4E6EE, font DM Sans.
+ * Keep packages/lib/constants/theme.ts (DEFAULT_BRAND_COLORS) in step with the light values.
+ */
+@layer base {
+  :root,
+  .dark-mode-disabled {
+    --foreground: 231.4 17.9% 7.6%;
+
+    --muted: 240 45.5% 97.8%;
+    --muted-foreground: 228 10.1% 38.8%;
+
+    --popover-foreground: 231.4 17.9% 7.6%;
+
+    --card-border: 228 22.7% 91.4%;
+    --card-border-tint: 89 86 216;
+    --card-foreground: 231.4 17.9% 7.6%;
+
+    --field-card: 248 100% 97.1%;
+    --field-card-border: 241.4 62.5% 59.2%;
+    --field-card-foreground: 231.4 17.9% 7.6%;
+
+    --border: 228 22.7% 91.4%;
+    --input: 228 22.7% 91.4%;
+
+    --primary: 241.4 62.5% 59.2%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 240 45.5% 97.8%;
+    --secondary-foreground: 231.4 17.9% 7.6%;
+
+    --accent: 248 100% 97.1%;
+    --accent-foreground: 241.4 52.4% 51.4%;
+
+    --ring: 241.4 62.5% 59.2%;
+
+    --radius: 0.625rem;
+
+    --new-primary-50: 245, 100%, 98%;
+    --new-primary-100: 248, 100%, 97%;
+    --new-primary-200: 247, 90%, 92%;
+    --new-primary-300: 245, 80%, 84%;
+    --new-primary-400: 243, 72%, 72%;
+    --new-primary-500: 241, 62%, 59%;
+    --new-primary-600: 241, 52%, 51%;
+    --new-primary-700: 241, 50%, 42%;
+    --new-primary-800: 242, 50%, 30%;
+    --new-primary-900: 244, 52%, 18%;
+    --new-primary-950: 244, 56%, 10%;
+
+    --envelope-editor-background: 240 100% 99%;
+
+    /* First recipient colour uses the Nuevexa accent; "purple" moves to teal so recipients stay distinct. */
+    --recipient-green: 241.4 62.5% 59.2%;
+    --recipient-purple: 174 72% 38%;
+  }
+
+  .dark:not(.dark-mode-disabled) {
+    --background: 233 21% 7%;
+    --popover: 233 21% 7%;
+    --card: 233 21% 9%;
+    --widget: 233 21% 9%;
+    --envelope-editor-background: 233 21% 7%;
+
+    --card-border-tint: 134 124 255;
+
+    --primary: 244 100% 74%;
+    --primary-foreground: 233 21% 7%;
+
+    --secondary-foreground: 244 100% 80%;
+    --accent-foreground: 244 100% 80%;
+
+    --ring: 244 100% 74%;
+
+    --radius: 0.625rem;
+  }
+}

@@ -10,6 +10,11 @@ export type TemplateAccessAuth2FAProps = {
   userName: string;
   expiresInMinutes: number;
   assetBaseUrl?: string;
+  /**
+   * `complete`: the code is needed to finish signing (default).
+   * `open`: the code is needed to open the document (recipient email gate).
+   */
+  purpose?: 'complete' | 'open';
 };
 
 export const TemplateAccessAuth2FA = ({
@@ -18,6 +23,7 @@ export const TemplateAccessAuth2FA = ({
   userName,
   expiresInMinutes,
   assetBaseUrl = 'http://localhost:3002',
+  purpose = 'complete',
 }: TemplateAccessAuth2FAProps) => {
   return (
     <div>
@@ -29,9 +35,15 @@ export const TemplateAccessAuth2FA = ({
         </Heading>
 
         <Text className="mt-2 text-center text-foreground">
-          <Trans>
-            Hi {userName}, you need to enter a verification code to complete the document "{documentTitle}".
-          </Trans>
+          {purpose === 'open' ? (
+            <Trans>
+              Hi {userName}, enter this code to confirm your email address and open the document "{documentTitle}".
+            </Trans>
+          ) : (
+            <Trans>
+              Hi {userName}, you need to enter a verification code to complete the document "{documentTitle}".
+            </Trans>
+          )}
         </Text>
 
         <Section className="mt-6 rounded-lg bg-muted p-6 text-center">

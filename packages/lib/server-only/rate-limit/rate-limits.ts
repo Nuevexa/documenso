@@ -29,6 +29,22 @@ export const request2FAEmailRateLimit = createRateLimit({
   window: '15m',
 });
 
+// Recipient email gate: each request emails the recipient a code.
+export const recipientEmailGateRequestRateLimit = createRateLimit({
+  action: 'auth.recipient-email-gate-request',
+  max: 5,
+  globalMax: 30,
+  window: '15m',
+});
+
+// A 6 digit code over a 5 minute window: 10 guesses per 15 minutes keeps brute force impractical.
+export const recipientEmailGateVerifyRateLimit = createRateLimit({
+  action: 'auth.recipient-email-gate-verify',
+  max: 10,
+  globalMax: 50,
+  window: '15m',
+});
+
 // ---- Auth (Tier 2 - Unauthenticated) ----
 
 export const loginRateLimit = createRateLimit({

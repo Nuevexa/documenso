@@ -5,6 +5,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 
 import type { HonoEnv } from '../../../router';
+import { isRecipientEmailGatePassedForRequest } from '../../../utils/recipient-email-gate';
 import { handleDataContentImageRequest } from './get-data-content-image';
 
 const route = new Hono<HonoEnv>();
@@ -23,6 +24,10 @@ route.get(
 
     if (!token) {
       return c.json({ error: 'Not found' }, 404);
+    }
+
+    if (!(await isRecipientEmailGatePassedForRequest(c, token))) {
+      return c.json({ error: 'Email verification required' }, 401);
     }
 
     let envelopeWhereQuery: Prisma.EnvelopeWhereInput = {

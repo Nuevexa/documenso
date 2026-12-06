@@ -34,7 +34,6 @@ import { EnvelopeSigningFieldGroupProvider } from '~/components/general/envelope
 import { EnvelopePdfViewer } from '~/components/general/pdf-viewer/envelope-pdf-viewer';
 import { PublicLegalLinks } from '~/components/general/public-legal-links';
 
-import { BrandingLogo } from '../branding-logo';
 import { DocumentSigningAttachmentsPopover } from '../document-signing/document-signing-attachments-popover';
 import { EnvelopeRendererFileSelector } from '../envelope-editor/envelope-file-selector';
 import EnvelopeSignerForm from '../envelope-signing/envelope-signer-form';
@@ -42,6 +41,7 @@ import { EnvelopeSignerHeader } from '../envelope-signing/envelope-signer-header
 import { DocumentSigningMobileWidget } from './document-signing-mobile-widget';
 import { DocumentSigningRejectDialog } from './document-signing-reject-dialog';
 import { useRequiredEnvelopeSigningContext } from './envelope-signing-provider';
+import { LicenceSourceNotice } from './licence-source-notice';
 
 export const DocumentSigningPageViewV2 = () => {
   const { envelopeItems, currentEnvelopeItem } = useCurrentEnvelopeRender();
@@ -62,7 +62,6 @@ export const DocumentSigningPageViewV2 = () => {
     isEmbed = false,
     allowDocumentRejection = true,
     allowDownloadPDF = true,
-    hidePoweredBy = true,
     onDocumentRejected,
   } = useEmbedSigningContext() || {};
 
@@ -272,22 +271,11 @@ export const DocumentSigningPageViewV2 = () => {
 
               {/* Mobile widget - Additional padding to allow users to scroll */}
               <div className="block pb-28 lg:hidden">
+                <LicenceSourceNotice className="relative z-10 mt-4" />
                 <DocumentSigningMobileWidget />
               </div>
 
-              {!hidePoweredBy && (
-                <a
-                  href="https://documenso.com"
-                  target="_blank"
-                  className="fixed right-0 bottom-0 z-40 hidden cursor-pointer rounded-tl bg-primary px-2 py-1 font-medium text-primary-foreground text-xs opacity-60 hover:opacity-100 lg:block"
-                  rel="noopener"
-                >
-                  <span>
-                    <Trans>Powered by</Trans>
-                  </span>
-                  <BrandingLogo className="ml-2 inline-block h-[14px]" />
-                </a>
-              )}
+              <LicenceSourceNotice className="fixed right-0 bottom-0 z-40 hidden rounded-none rounded-tl lg:block" />
             </div>
           </div>
         </div>
