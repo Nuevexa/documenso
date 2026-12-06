@@ -1,6 +1,6 @@
 # Nuevexa Sign production on Fly.io (sign.nuevexa.com). Secrets are set with `fly secrets`, never here.
 app = "nuevexa-sign"
-primary_region = "iad"
+primary_region = "sin"
 
 [build]
   dockerfile = "docker/Dockerfile"
