@@ -1,0 +1,29 @@
+# Nuevexa Sign production on Fly.io (sign.nuevexa.com). Secrets are set with `fly secrets`, never here.
+app = "nuevexa-sign"
+primary_region = "iad"
+
+[build]
+  dockerfile = "docker/Dockerfile"
+
+[env]
+  PORT = "3000"
+  NEXT_PRIVATE_RECIPIENT_EMAIL_GATE = "true"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  # Always one machine up so signers never wait for a cold start.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "90s"
+    interval = "30s"
+    method = "GET"
+    path = "/api/health"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"

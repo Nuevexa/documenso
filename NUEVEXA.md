@@ -63,6 +63,10 @@ stolen and is being replaced. Staging moves to Fly first, then production.
   with `fly secrets`, never in the file. It needs its own database, never production's.
 - `.github/workflows/nuevexa-fly-staging.yml`: builds the image on the GitHub runner and deploys it on
   every push to `claude/quirky-pascal-qbvw8u`. It skips until the `FLY_API_TOKEN` repository secret exists.
+- Staging (https://nuevexa-sign-staging.fly.dev) passed Josh's gate test with real email through Resend on
+  6 Dec 2026. Sign-up is off (`NEXT_PUBLIC_DISABLE_SIGNUP=true`); staff accounts already exist.
+- `fly.production.toml` + `.github/workflows/nuevexa-fly-production.yml`: production app `nuevexa-sign`
+  (always one machine up), deployed on every push to `nuevexa` with the `FLY_API_TOKEN_PRODUCTION` secret.
 
 ## Updating from Documenso
 
